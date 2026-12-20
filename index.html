@@ -191,7 +191,7 @@
             const gainNode = audioCtx.createGain();
 
             oscillator.type = 'sine'; // 確実でシンプルな正弦波
-            oscillator.frequency.value = 880; 
+            oscillator.frequency.value = 442; 
 
             gainNode.gain.setValueAtTime(volume, audioCtx.currentTime);
             gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.0);

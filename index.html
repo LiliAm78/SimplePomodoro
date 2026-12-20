@@ -185,6 +185,11 @@
             appBody.style.color = e.target.value;
         });
 
+        // 音量調節時にプレビュー音を鳴らす
+        volumeSlider.addEventListener('change', () => {
+            playBeep();
+        });
+
         // Web Audio API Beep
         function playBeep() {
             if (!audioCtx) audioCtx = new AudioContext();

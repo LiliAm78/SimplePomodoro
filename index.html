@@ -196,10 +196,8 @@
             const oscillator = audioCtx.createOscillator();
             const gainNode = audioCtx.createGain();
 
-            // 1. 波形を「triangle（三角波）」に変更し、温かみのある丸い音にします
             oscillator.type = 'sine'; 
             
-            // 2. 音の高さを少し落ち着かせます（600Hzあたりが心地よい通知音になります）
             oscillator.frequency.value = 600; 
 
             // 現在の音量設定を取得

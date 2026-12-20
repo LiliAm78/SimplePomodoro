@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
@@ -7,7 +7,10 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Pomodoro">
     <title>Minimal Pomodoro</title>
-    <link rel="apple-touch-icon" href="IMG_0020.png"> 
+    
+    <!-- iPadホーム画面用アイコン (キャッシュ対策の ?v=2 付き) -->
+    <link rel="apple-touch-icon" href="IMG_0020.png">
+    
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body {
@@ -33,7 +36,6 @@
             .huge-text { font-size: 35vw; }
         }
 
-        /* Hide spin buttons for number inputs */
         input[type="number"] {
             appearance: textfield;
             -moz-appearance: textfield;
@@ -46,7 +48,6 @@
             margin: 0;
         }
 
-        /* Style color pickers */
         input[type="color"] {
             -webkit-appearance: none;
             border: 1px solid currentColor;
@@ -65,11 +66,10 @@
             border-radius: 50%;
         }
 
-        /* Style range slider */
         input[type="range"] {
             -webkit-appearance: none;
             background: transparent;
-            width: 100px;
+            width: 120px;
         }
         input[type="range"]::-webkit-slider-runnable-track {
             width: 100%;
@@ -90,10 +90,9 @@
 </head>
 <body id="app-body" style="background-color: #ffffff; color: #000000;" class="h-screen w-screen flex items-center justify-center">
 
-    <!-- Settings Screen -->
+    <!-- 設定画面 -->
     <div id="setup-screen" class="flex flex-col items-center justify-center w-full px-6 transition-opacity duration-300">
         
-        <!-- Time Inputs (Work & Break) -->
         <div class="flex items-center space-x-6 mb-12">
             <input type="number" id="work-input" value="25" min="1" max="999" 
                 class="w-24 text-6xl font-light text-center border-b-2 border-current pb-1 focus:outline-none">
@@ -102,21 +101,18 @@
                 class="w-24 text-6xl font-light text-center border-b-2 border-current pb-1 focus:outline-none opacity-60">
         </div>
         
-        <!-- Start Button -->
         <button id="start-btn" class="px-12 py-4 border-2 border-current rounded-full text-2xl tracking-widest hover:opacity-50 active:opacity-30 transition-opacity mb-16">
             START
         </button>
 
-        <!-- Controls (Volume, Dark Mode, Colors) -->
-        <div class="flex flex-col items-center space-y-6 opacity-40 hover:opacity-100 transition-opacity">
+        <!-- 設定コントロール -->
+        <div class="flex flex-col items-center space-y-8 opacity-50 hover:opacity-100 transition-opacity">
             
-            <!-- Volume Slider -->
-            <div class="flex items-center space-x-3">
+            <div class="flex items-center space-x-4">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="opacity-80"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path><path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path></svg>
-                <input type="range" id="volume-slider" min="0" max="3" step="0.01" value="0.5">
+                <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="0.5">
             </div>
 
-            <!-- Theme & Color Pickers -->
             <div class="flex items-center space-x-6">
                 <button id="theme-btn" class="w-8 h-8 rounded-full border border-current flex items-center justify-center" title="Toggle Dark/Light Mode">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
@@ -129,7 +125,7 @@
         </div>
     </div>
 
-    <!-- Timer Screen -->
+    <!-- タイマー画面 -->
     <div id="timer-screen" class="hidden fixed inset-0 flex items-center justify-center w-full h-full cursor-pointer" title="Tap anywhere to reset">
         <div id="time-display" class="huge-text">
             25:00
@@ -158,9 +154,7 @@
 
         const AudioContext = window.AudioContext || window.webkitAudioContext;
         let audioCtx;
-        let currentOscillator = null;
 
-        // Colors & Theme
         function updateColors(bg, text) {
             appBody.style.backgroundColor = bg;
             appBody.style.color = text;
@@ -185,47 +179,35 @@
             appBody.style.color = e.target.value;
         });
 
-        // 音量調節時にプレビュー音を鳴らす
-        volumeSlider.addEventListener('change', () => {
-            playBeep();
-        });
-
-        // Web Audio API Beep
+        // 基本の正弦波によるシンプルなビープ音
         function playBeep() {
-            if (!audioCtx) return;
+            if (!audioCtx) audioCtx = new AudioContext();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            
+            const volume = parseFloat(volumeSlider.value);
+            if (volume === 0) return;
+
             const oscillator = audioCtx.createOscillator();
             const gainNode = audioCtx.createGain();
 
-            oscillator.type = 'sine'; 
-            
-            oscillator.frequency.value = 600; 
+            oscillator.type = 'sine'; // 確実でシンプルな正弦波
+            oscillator.frequency.value = 880; 
 
-            // 現在の音量設定を取得
-            const vol = parseFloat(document.getElementById('volume').value);
-
-            // 3. 耳当たりの良い余韻を作る設定（エンベロープ制御）
-            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
-            // わずかに時間をかけてふわっと音を出し、耳障りな「プツッ」というノイズを防ぐ
-            gainNode.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.02); 
-            // 0.8秒かけて徐々に音を小さくして自然に消す（ベルやチャイムのような余韻）
-            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.8);
+            gainNode.gain.setValueAtTime(volume, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.0);
 
             oscillator.connect(gainNode);
             gainNode.connect(audioCtx.destination);
 
             oscillator.start();
-            // 音が完全に消えるまでの時間に合わせて停止処理を伸ばす
-            oscillator.stop(audioCtx.currentTime + 0.8);
+            oscillator.stop(audioCtx.currentTime + 1.0);
         }
 
-        function stopBeep() {
-            if (currentOscillator) {
-                try { currentOscillator.stop(); } catch (e) {}
-                currentOscillator = null;
-            }
-        }
+        // 音量変更時にプレビュー音を鳴らす
+        volumeSlider.addEventListener('change', () => {
+            playBeep();
+        });
 
-        // Timer Logic
         function formatTime(seconds) {
             const m = Math.floor(seconds / 60);
             const s = seconds % 60;
@@ -275,10 +257,9 @@
             timerInterval = setInterval(tick, 1000);
         });
 
-        // Click anywhere to reset
+        // 画面タップでリセット
         timerScreen.addEventListener('click', () => {
             clearInterval(timerInterval);
-            stopBeep();
             timerScreen.classList.add('hidden');
             setupScreen.classList.remove('hidden');
         });

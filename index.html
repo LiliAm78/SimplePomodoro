@@ -192,32 +192,32 @@
 
         // Web Audio API Beep
         function playBeep() {
-            if (!audioCtx) audioCtx = new AudioContext();
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            
-            const volume = parseFloat(volumeSlider.value);
-            if (volume === 0) return;
-
-            if (currentOscillator) {
-                try { currentOscillator.stop(); } catch (e) {}
-            }
-
+            if (!audioCtx) return;
             const oscillator = audioCtx.createOscillator();
             const gainNode = audioCtx.createGain();
 
-            oscillator.type = 'triangle';
-            oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); 
+            // 1. 波形を「triangle（三角波）」に変更し、温かみのある丸い音にします
+            oscillator.type = 'triangle'; 
+            
+            // 2. 音の高さを少し落ち着かせます（600Hzあたりが心地よい通知音になります）
+            oscillator.frequency.value = 600; 
 
-            gainNode.gain.setValueAtTime(volume, audioCtx.currentTime);
-            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1.0);
+            // 現在の音量設定を取得
+            const vol = parseFloat(document.getElementById('volume').value);
+
+            // 3. 耳当たりの良い余韻を作る設定（エンベロープ制御）
+            gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
+            // わずかに時間をかけてふわっと音を出し、耳障りな「プツッ」というノイズを防ぐ
+            gainNode.gain.linearRampToValueAtTime(vol, audioCtx.currentTime + 0.02); 
+            // 0.8秒かけて徐々に音を小さくして自然に消す（ベルやチャイムのような余韻）
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.8);
 
             oscillator.connect(gainNode);
             gainNode.connect(audioCtx.destination);
 
             oscillator.start();
-            oscillator.stop(audioCtx.currentTime + 1.0);
-            
-            currentOscillator = oscillator;
+            // 音が完全に消えるまでの時間に合わせて停止処理を伸ばす
+            oscillator.stop(audioCtx.currentTime + 0.8);
         }
 
         function stopBeep() {
